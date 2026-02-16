@@ -1,0 +1,871 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>CBU Shot Tracker</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        @import url('https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap');
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: #3d4f5c;
+            min-height: 100vh;
+            padding: 20px;
+            touch-action: manipulation;
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 40px;
+            padding: 50px 20px 40px;
+        }
+
+        h1 {
+            font-family: 'Oswald', sans-serif;
+            font-size: 3.8rem;
+            font-weight: 700;
+            color: #c9a961;
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            margin-bottom: 15px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+        }
+
+        .subtitle {
+            color: rgba(255, 255, 255, 0.8);
+            font-size: 1.1rem;
+            font-weight: 400;
+            letter-spacing: 0.5px;
+        }
+
+        .section-card {
+            background: rgba(44, 62, 79, 0.6);
+            border-radius: 12px;
+            padding: 30px;
+            margin-bottom: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .section-title {
+            font-family: 'Oswald', sans-serif;
+            font-size: 1.4rem;
+            font-weight: 600;
+            color: #c9a961;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            margin-bottom: 25px;
+        }
+
+        .input-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr 120px 80px;
+            gap: 12px;
+            margin-bottom: 15px;
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .input-label {
+            font-family: 'Oswald', sans-serif;
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: #c9a961;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        input {
+            padding: 14px;
+            background: rgba(61, 79, 92, 0.8);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            border-radius: 8px;
+            color: rgba(255, 255, 255, 0.9);
+            font-size: 1rem;
+            font-weight: 500;
+            transition: all 0.3s ease;
+        }
+
+        input::placeholder {
+            color: rgba(255, 255, 255, 0.4);
+        }
+
+        input:focus {
+            outline: none;
+            border-color: #c9a961;
+            background: rgba(61, 79, 92, 1);
+        }
+
+        .add-btn {
+            padding: 14px 20px;
+            background: #c9a961;
+            border: none;
+            border-radius: 8px;
+            color: #2c3e4f;
+            font-family: 'Oswald', sans-serif;
+            font-size: 0.9rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            align-self: flex-end;
+        }
+
+        .add-btn:active {
+            transform: scale(0.96);
+        }
+
+        .player-list {
+            display: grid;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .player-row {
+            display: grid;
+            grid-template-columns: 40px 1fr auto;
+            gap: 15px;
+            padding: 14px;
+            background: rgba(61, 79, 92, 0.6);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 8px;
+            align-items: center;
+        }
+
+        .drag-handle {
+            color: rgba(201, 169, 97, 0.5);
+            font-size: 1.2rem;
+            cursor: grab;
+        }
+
+        .player-info {
+            color: rgba(255, 255, 255, 0.9);
+            font-weight: 500;
+            font-size: 1rem;
+        }
+
+        .delete-btn {
+            padding: 8px 16px;
+            background: rgba(220, 53, 69, 0.8);
+            border: none;
+            border-radius: 6px;
+            color: white;
+            font-size: 0.85rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            cursor: pointer;
+        }
+
+        .start-btn {
+            width: 100%;
+            padding: 18px;
+            background: #c9a961;
+            border: none;
+            border-radius: 8px;
+            color: #2c3e4f;
+            font-family: 'Oswald', sans-serif;
+            font-size: 1.1rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .start-btn:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+
+        .tracking-interface {
+            display: none;
+        }
+
+        .player-buttons {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .player-btn {
+            padding: 18px 12px;
+            background: rgba(61, 79, 92, 0.8);
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            border-radius: 8px;
+            color: rgba(255, 255, 255, 0.9);
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .player-btn:hover {
+            border-color: rgba(201, 169, 97, 0.5);
+        }
+
+        .player-btn.selected {
+            background: #c9a961;
+            border-color: #c9a961;
+            color: #2c3e4f;
+        }
+
+        .player-btn-number {
+            font-family: 'Oswald', sans-serif;
+            font-size: 1.8rem;
+            font-weight: 700;
+            display: block;
+            margin-bottom: 4px;
+        }
+
+        .player-btn-name {
+            font-size: 0.85rem;
+            opacity: 0.8;
+            font-weight: 500;
+        }
+
+        .player-btn-stats {
+            font-size: 0.75rem;
+            margin-top: 6px;
+            opacity: 0.7;
+        }
+
+        .shot-buttons {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .shot-btn {
+            padding: 32px;
+            border: none;
+            border-radius: 8px;
+            font-family: 'Oswald', sans-serif;
+            font-size: 1.5rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .make-btn {
+            background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
+            color: white;
+        }
+
+        .make-btn:disabled {
+            opacity: 0.4;
+        }
+
+        .miss-btn {
+            background: linear-gradient(135deg, #dc3545 0%, #fd7e14 100%);
+            color: white;
+        }
+
+        .miss-btn:disabled {
+            opacity: 0.4;
+        }
+
+        .shot-btn:active:not(:disabled) {
+            transform: scale(0.96);
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .stat-box {
+            background: rgba(61, 79, 92, 0.6);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 8px;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .stat-label {
+            font-family: 'Oswald', sans-serif;
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: #c9a961;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            margin-bottom: 8px;
+        }
+
+        .stat-value {
+            font-family: 'Oswald', sans-serif;
+            font-size: 2.2rem;
+            font-weight: 700;
+            color: rgba(255, 255, 255, 0.95);
+        }
+
+        .player-cards {
+            display: grid;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .player-card {
+            background: rgba(61, 79, 92, 0.6);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 8px;
+            padding: 20px;
+        }
+
+        .player-card-header {
+            display: flex;
+            align-items: center;
+            margin-bottom: 15px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .player-card-number {
+            font-family: 'Oswald', sans-serif;
+            font-size: 2rem;
+            font-weight: 700;
+            color: #c9a961;
+            margin-right: 15px;
+        }
+
+        .player-card-name {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: rgba(255, 255, 255, 0.9);
+        }
+
+        .player-card-stats {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 12px;
+        }
+
+        .player-card-stat {
+            text-align: center;
+        }
+
+        .player-card-stat-label {
+            font-family: 'Oswald', sans-serif;
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: #c9a961;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 4px;
+        }
+
+        .player-card-stat-value {
+            font-family: 'Oswald', sans-serif;
+            font-size: 1.4rem;
+            font-weight: 700;
+            color: rgba(255, 255, 255, 0.95);
+        }
+
+        .control-buttons {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-top: 20px;
+        }
+
+        .control-btn {
+            padding: 14px;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            background: transparent;
+            color: rgba(255, 255, 255, 0.9);
+            font-family: 'Oswald', sans-serif;
+            font-size: 0.9rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .control-btn:hover {
+            border-color: #c9a961;
+            color: #c9a961;
+        }
+
+        .shot-log {
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .shot-log::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .shot-log::-webkit-scrollbar-track {
+            background: rgba(61, 79, 92, 0.4);
+            border-radius: 4px;
+        }
+
+        .shot-log::-webkit-scrollbar-thumb {
+            background: rgba(201, 169, 97, 0.5);
+            border-radius: 4px;
+        }
+
+        .shot-item {
+            display: grid;
+            grid-template-columns: 50px 1fr auto;
+            gap: 15px;
+            padding: 14px;
+            margin-bottom: 10px;
+            background: rgba(61, 79, 92, 0.6);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 8px;
+            align-items: center;
+        }
+
+        .shot-item.make {
+            border-left: 4px solid #28a745;
+        }
+
+        .shot-item.miss {
+            border-left: 4px solid #dc3545;
+        }
+
+        .shot-number {
+            font-family: 'Oswald', sans-serif;
+            font-size: 1.3rem;
+            font-weight: 700;
+            color: #c9a961;
+        }
+
+        .shot-details {
+            color: rgba(255, 255, 255, 0.9);
+            font-size: 0.95rem;
+            font-weight: 500;
+        }
+
+        .shot-result {
+            padding: 6px 14px;
+            border-radius: 6px;
+            font-family: 'Oswald', sans-serif;
+            font-size: 0.8rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .shot-result.make {
+            background: #28a745;
+            color: white;
+        }
+
+        .shot-result.miss {
+            background: #dc3545;
+            color: white;
+        }
+
+        .empty-state {
+            text-align: center;
+            color: rgba(255, 255, 255, 0.5);
+            padding: 40px;
+            font-style: italic;
+        }
+
+        @media (max-width: 768px) {
+            h1 {
+                font-size: 2.8rem;
+            }
+
+            .input-row {
+                grid-template-columns: 1fr;
+            }
+
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .player-card-stats {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Shot Tracker</h1>
+            <p class="subtitle">Real-Time Player Performance Analysis</p>
+        </header>
+
+        <div class="section-card">
+            <div id="setupSection">
+                <h2 class="section-title">Enter Player Information</h2>
+                
+                <div class="input-row">
+                    <div class="input-group">
+                        <label class="input-label">Player Name</label>
+                        <input type="text" id="playerName" placeholder="e.g., DANIELS JR.">
+                    </div>
+                    <div class="input-group">
+                        <label class="input-label">Jersey Number</label>
+                        <input type="number" id="playerNumber" placeholder="e.g., 23">
+                    </div>
+                    <div class="input-group">
+                        <label class="input-label">Position</label>
+                        <select id="playerPosition" style="padding: 14px; background: rgba(61, 79, 92, 0.8); border: 1px solid rgba(255, 255, 255, 0.15); border-radius: 8px; color: rgba(255, 255, 255, 0.9); font-size: 1rem; font-weight: 500;">
+                            <option value="GUARD">Guard</option>
+                            <option value="BIG">Big</option>
+                        </select>
+                    </div>
+                    <button class="add-btn" onclick="addPlayer()">ADD</button>
+                </div>
+
+                <div class="player-list" id="playerList"></div>
+
+                <button class="start-btn" id="startBtn" onclick="startTracking()" disabled>
+                    Start Tracking
+                </button>
+            </div>
+
+            <div class="tracking-interface" id="trackingInterface">
+                <h2 class="section-title">Guards</h2>
+                <div class="player-buttons" id="guardButtons"></div>
+                
+                <h2 class="section-title">Bigs</h2>
+                <div class="player-buttons" id="bigButtons"></div>
+                
+                <div class="shot-buttons">
+                    <button class="shot-btn make-btn" onclick="recordShot(true)" id="makeBtn" disabled>
+                        ✓ Make
+                    </button>
+                    <button class="shot-btn miss-btn" onclick="recordShot(false)" id="missBtn" disabled>
+                        ✗ Miss
+                    </button>
+                </div>
+
+                <h2 class="section-title">Team Statistics</h2>
+                <div class="stats-grid">
+                    <div class="stat-box">
+                        <div class="stat-label">Total Makes</div>
+                        <div class="stat-value" id="totalMakes">0</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-label">Total Misses</div>
+                        <div class="stat-value" id="totalMisses">0</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-label">FG Percentage</div>
+                        <div class="stat-value" id="teamPercentage">0%</div>
+                    </div>
+                </div>
+
+                <h2 class="section-title">Individual Player Stats</h2>
+                <div class="player-cards" id="playerCards"></div>
+
+                <div class="control-buttons">
+                    <button class="control-btn" onclick="undoLastShot()">↶ Undo Last</button>
+                    <button class="control-btn" onclick="resetAll()">Reset All</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="section-card">
+            <h2 class="section-title">Shot History</h2>
+            <div class="shot-log" id="shotLog">
+                <div class="empty-state">Add players to begin tracking</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let players = {};
+        let allShots = [];
+        let selectedPlayer = null;
+
+        document.getElementById('playerName').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') addPlayer();
+        });
+
+        document.getElementById('playerNumber').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') addPlayer();
+        });
+
+        function addPlayer() {
+            const nameInput = document.getElementById('playerName');
+            const numberInput = document.getElementById('playerNumber');
+            const positionInput = document.getElementById('playerPosition');
+            
+            const name = nameInput.value.trim().toUpperCase();
+            const number = numberInput.value.trim();
+            const position = positionInput.value;
+
+            if (!name || !number) {
+                alert('Please enter both name and number');
+                return;
+            }
+
+            if (players[number]) {
+                alert('Player #' + number + ' already added');
+                return;
+            }
+
+            players[number] = {
+                number: number,
+                name: name,
+                position: position,
+                makes: 0,
+                misses: 0,
+                shots: []
+            };
+
+            updatePlayerList();
+            nameInput.value = '';
+            numberInput.value = '';
+            nameInput.focus();
+
+            document.getElementById('startBtn').disabled = Object.keys(players).length === 0;
+        }
+
+        function removePlayer(number) {
+            delete players[number];
+            updatePlayerList();
+            document.getElementById('startBtn').disabled = Object.keys(players).length === 0;
+        }
+
+        function updatePlayerList() {
+            const list = document.getElementById('playerList');
+            const sortedPlayers = Object.values(players).sort((a, b) => parseInt(a.number) - parseInt(b.number));
+
+            if (sortedPlayers.length === 0) {
+                list.innerHTML = '';
+                return;
+            }
+
+            let html = '';
+            sortedPlayers.forEach(player => {
+                html += `
+                    <div class="player-row">
+                        <div class="drag-handle">☰</div>
+                        <div class="player-info">#${player.number} - ${player.name} (${player.position})</div>
+                        <button class="delete-btn" onclick="removePlayer('${player.number}')">Delete</button>
+                    </div>
+                `;
+            });
+            list.innerHTML = html;
+        }
+
+        function startTracking() {
+            document.getElementById('setupSection').style.display = 'none';
+            document.getElementById('trackingInterface').style.display = 'block';
+            updatePlayerButtons();
+            updateStats();
+        }
+
+        function updatePlayerButtons() {
+            const guards = Object.values(players).filter(p => p.position === 'GUARD').sort((a, b) => parseInt(a.number) - parseInt(b.number));
+            const bigs = Object.values(players).filter(p => p.position === 'BIG').sort((a, b) => parseInt(a.number) - parseInt(b.number));
+            
+            // Update Guards section
+            let guardHtml = '';
+            guards.forEach(player => {
+                const total = player.makes + player.misses;
+                const pct = total > 0 ? ((player.makes / total) * 100).toFixed(1) : 0;
+                const isSelected = selectedPlayer === player.number ? 'selected' : '';
+
+                guardHtml += `
+                    <button class="player-btn ${isSelected}" onclick="selectPlayer('${player.number}')">
+                        <div class="player-btn-number">#${player.number}</div>
+                        <div class="player-btn-name">${player.name}</div>
+                        <div class="player-btn-stats">${player.makes}/${total} (${pct}%)</div>
+                    </button>
+                `;
+            });
+            document.getElementById('guardButtons').innerHTML = guardHtml || '<div class="empty-state">No guards added</div>';
+
+            // Update Bigs section
+            let bigHtml = '';
+            bigs.forEach(player => {
+                const total = player.makes + player.misses;
+                const pct = total > 0 ? ((player.makes / total) * 100).toFixed(1) : 0;
+                const isSelected = selectedPlayer === player.number ? 'selected' : '';
+
+                bigHtml += `
+                    <button class="player-btn ${isSelected}" onclick="selectPlayer('${player.number}')">
+                        <div class="player-btn-number">#${player.number}</div>
+                        <div class="player-btn-name">${player.name}</div>
+                        <div class="player-btn-stats">${player.makes}/${total} (${pct}%)</div>
+                    </button>
+                `;
+            });
+            document.getElementById('bigButtons').innerHTML = bigHtml || '<div class="empty-state">No bigs added</div>';
+        }
+
+        function selectPlayer(number) {
+            selectedPlayer = number;
+            updatePlayerButtons();
+            document.getElementById('makeBtn').disabled = false;
+            document.getElementById('missBtn').disabled = false;
+        }
+
+        function recordShot(isMake) {
+            if (!selectedPlayer) return;
+
+            const player = players[selectedPlayer];
+            const shot = {
+                player: selectedPlayer,
+                playerName: player.name,
+                result: isMake ? 'MAKE' : 'MISS',
+                time: new Date().toLocaleTimeString()
+            };
+
+            allShots.push(shot);
+            player.shots.push(shot);
+
+            if (isMake) {
+                player.makes++;
+            } else {
+                player.misses++;
+            }
+
+            updateStats();
+
+            if (navigator.vibrate) {
+                navigator.vibrate(50);
+            }
+        }
+
+        function undoLastShot() {
+            if (allShots.length === 0) return;
+
+            const lastShot = allShots.pop();
+            const player = players[lastShot.player];
+
+            if (lastShot.result === 'MAKE') {
+                player.makes--;
+            } else {
+                player.misses--;
+            }
+
+            player.shots.pop();
+            updateStats();
+        }
+
+        function resetAll() {
+            if (allShots.length > 0 && !confirm('Reset all shot data?')) {
+                return;
+            }
+
+            Object.values(players).forEach(player => {
+                player.makes = 0;
+                player.misses = 0;
+                player.shots = [];
+            });
+
+            allShots = [];
+            updateStats();
+        }
+
+        function updateStats() {
+            let totalMakes = 0;
+            let totalMisses = 0;
+
+            Object.values(players).forEach(player => {
+                totalMakes += player.makes;
+                totalMisses += player.misses;
+            });
+
+            const total = totalMakes + totalMisses;
+            const pct = total > 0 ? ((totalMakes / total) * 100).toFixed(1) : 0;
+
+            document.getElementById('totalMakes').textContent = totalMakes;
+            document.getElementById('totalMisses').textContent = totalMisses;
+            document.getElementById('teamPercentage').textContent = pct + '%';
+
+            updatePlayerCards();
+            updatePlayerButtons();
+            updateShotLog();
+        }
+
+        function updatePlayerCards() {
+            const sortedPlayers = Object.values(players).sort((a, b) => parseInt(a.number) - parseInt(b.number));
+            let html = '';
+
+            sortedPlayers.forEach(player => {
+                const total = player.makes + player.misses;
+                const pct = total > 0 ? ((player.makes / total) * 100).toFixed(1) : 0;
+
+                html += `
+                    <div class="player-card">
+                        <div class="player-card-header">
+                            <div class="player-card-number">#${player.number}</div>
+                            <div class="player-card-name">${player.name}</div>
+                        </div>
+                        <div class="player-card-stats">
+                            <div class="player-card-stat">
+                                <div class="player-card-stat-label">FG</div>
+                                <div class="player-card-stat-value">${player.makes}/${total}</div>
+                            </div>
+                            <div class="player-card-stat">
+                                <div class="player-card-stat-label">Makes</div>
+                                <div class="player-card-stat-value">${player.makes}</div>
+                            </div>
+                            <div class="player-card-stat">
+                                <div class="player-card-stat-label">Misses</div>
+                                <div class="player-card-stat-value">${player.misses}</div>
+                            </div>
+                            <div class="player-card-stat">
+                                <div class="player-card-stat-label">FG%</div>
+                                <div class="player-card-stat-value">${pct}%</div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+
+            document.getElementById('playerCards').innerHTML = html;
+        }
+
+        function updateShotLog() {
+            const log = document.getElementById('shotLog');
+
+            if (allShots.length === 0) {
+                log.innerHTML = '<div class="empty-state">No shots recorded yet</div>';
+                return;
+            }
+
+            const recentShots = [...allShots].reverse().slice(0, 25);
+            let html = '';
+
+            recentShots.forEach((shot) => {
+                const isMake = shot.result === 'MAKE';
+                html += `
+                    <div class="shot-item ${isMake ? 'make' : 'miss'}">
+                        <div class="shot-number">#${shot.player}</div>
+                        <div class="shot-details">${shot.playerName} • ${shot.time}</div>
+                        <div class="shot-result ${isMake ? 'make' : 'miss'}">${shot.result}</div>
+                    </div>
+                `;
+            });
+
+            log.innerHTML = html;
+        }
+    </script>
+</body>
+</html>
